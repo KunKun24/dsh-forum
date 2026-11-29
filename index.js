@@ -657,7 +657,7 @@ export function apply(ctx) {
         return json({
           ok: true,
           upvoted: on,
-          count: after.error ? target.reactionCount : after.post.upvotes,
+          count: after.error ? target.reactionCount : after.post.upvoteCount ?? after.post.upvotes ?? 0,
         });
       },
     }),
