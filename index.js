@@ -285,6 +285,104 @@ async function fetchDiscussions({ page = 1 } = {}) {
   return { items: slice, page, hasMore: start + LIST_PAGE_SIZE < items.length };
 }
 
+function clampNumber(value, min, max) {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+const DISCUSSION_FIELDS = `
+  number
+  title
+  createdAt
+  updatedAt
+  url
+  locked
+  upvoteCount
+  viewerHasUpvoted
+  category { name isAnswerable }
+  author { login }
+  comments { totalCount }
+`;
+
+function shapeNode(node) {
+  return {
+    number: node.number,
+    title: node.title,
+    author: node.author?.login ?? 'ghost',
+    category: node.category?.name ?? '',
+    answerable: Boolean(node.category?.isAnswerable),
+    createdAt: node.createdAt,
+    updatedAt: node.updatedAt,
+    comments: node.comments?.totalCount ?? 0,
+    upvotes: Number.isFinite(node.upvoteCount) ? node.upvoteCount : null,
+    upvoted: Boolean(node.viewerHasUpvoted),
+    locked: Boolean(node.locked),
+    htmlUrl: node.url,
+  };
+}
+
+function gqlFailure(result) {
+  if (result.status !== 200) return { error: classify(result.status, result.data, result.headers) };
+  const message = result.data?.errors?.[0]?.message;
+  if (message) {
+    return { error: { code: /scope|permission|not accessible/i.test(message) ? 'scope' : 'upstream', detail: message } };
+  }
+  return null;
+}
+
+/** Cursor paging over the repository, newest activity first. Needs a token. */
+async function listByCursor({ after = null, first = LIST_PAGE_SIZE } = {}) {
+  const { owner, name } = settings.repo;
+  const result = await graphql(
+    settings.token,
+    `query ($owner: String!, $name: String!, $first: Int!, $after: String) {
+      repository(owner: $owner, name: $name) {
+        discussions(first: $first, after: $after, orderBy: { field: UPDATED_AT, direction: DESC }) {
+          pageInfo { hasNextPage endCursor }
+          nodes { ${DISCUSSION_FIELDS} }
+        }
+      }
+    }`,
+    { owner, name, first, after },
+  );
+  const failure = gqlFailure(result);
+  if (failure) return failure;
+  const connection = result.data?.data?.repository?.discussions;
+  if (!connection) return { error: { code: 'upstream', detail: 'empty discussions connection' } };
+  return {
+    items: (connection.nodes ?? []).map(shapeNode),
+    pageInfo: {
+      hasNextPage: Boolean(connection.pageInfo?.hasNextPage),
+      endCursor: connection.pageInfo?.endCursor ?? null,
+    },
+    mode: 'cursor',
+  };
+}
+
+/** GitHub's discussion search; returns the same row shape as the list. Needs a token. */
+async function searchByKeyword({ query, first = LIST_PAGE_SIZE } = {}) {
+  const { owner, name } = settings.repo;
+  const result = await graphql(
+    settings.token,
+    `query ($q: String!, $first: Int!) {
+      search(query: $q, type: DISCUSSION, first: $first) {
+        discussionCount
+        nodes { ... on Discussion { ${DISCUSSION_FIELDS} } }
+      }
+    }`,
+    { q: `repo:${owner}/${name} ${query}`, first },
+  );
+  const failure = gqlFailure(result);
+  if (failure) return failure;
+  const payload = result.data?.data?.search;
+  if (!payload) return { error: { code: 'upstream', detail: 'empty search payload' } };
+  return {
+    items: (payload.nodes ?? []).filter(Boolean).map(shapeNode),
+    total: payload.discussionCount ?? null,
+    mode: 'search',
+  };
+}
+
 async function fetchPost(number) {
   const { owner, name } = settings.repo;
   const discussion = await github(`/repos/${owner}/${name}/discussions/${number}`, {
@@ -510,15 +608,54 @@ export function apply(ctx) {
         const url = new URL(request.url);
         const page = Math.max(1, Number(url.searchParams.get('page') || '1'));
         const kind = url.searchParams.get('kind') || 'all';
-        const result = await cached(`list:${page}:${kind}:${settings.repo.owner}/${settings.repo.name}`, LIST_TTL_MS, async () => {
-          const data = await fetchDiscussions({ page });
+        const after = url.searchParams.get('after') || null;
+        const first = clampNumber(Number(url.searchParams.get('first') || LIST_PAGE_SIZE), 5, 50);
+        const key = after
+          ? `list:c:${after}:${kind}:${settings.repo.owner}/${settings.repo.name}`
+          : `list:p:${page}:${kind}:${settings.repo.owner}/${settings.repo.name}`;
+        const result = await cached(key, LIST_TTL_MS, async () => {
+          // Signed-in users get real cursor paging (pageInfo); visitors without a token
+          // fall back to GitHub's offset paging so the panel stays readable.
+          const data = settings.token
+            ? await listByCursor({ after, first })
+            : await fetchDiscussions({ page });
           if (data.error) return { ok: false, error: data.error };
           let items = data.items;
           if (kind === 'question') items = items.filter((item) => item.answerable);
           if (kind === 'discussion') items = items.filter((item) => !item.answerable);
-          return { ok: true, items, hasMore: data.hasMore, favorites: favoritesOf(viewerKey()) };
+          const pageInfo = data.pageInfo ?? { hasNextPage: Boolean(data.hasMore), endCursor: null };
+          return {
+            ok: true,
+            items,
+            page,
+            pageInfo,
+            mode: data.mode ?? 'offset',
+            favorites: favoritesOf(viewerKey()),
+          };
         });
         return json(result.ok ? result : { ok: false, error: result.error });
+      },
+    }),
+  );
+
+  ctx.effect(() =>
+    ctx.connection.fetch.register({
+      path: '/api/dsh-forum/search',
+      methods: ['GET'],
+      requestBody: 'buffered',
+      fetch: async (request) => {
+        const url = new URL(request.url);
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
+        if (!q) return json({ ok: false, error: { code: 'validation', detail: 'empty query' } });
+        if (!settings.token) return json({ ok: false, error: { code: 'auth_required' } });
+        const first = clampNumber(Number(url.searchParams.get('first') || LIST_PAGE_SIZE), 5, 50);
+        const key = `search:${q}:${first}:${settings.repo.owner}/${settings.repo.name}`;
+        const result = await cached(key, LIST_TTL_MS, async () => {
+          const data = await searchByKeyword({ query: q, first });
+          if (data.error) return { ok: false, error: data.error };
+          return { ok: true, items: data.items, total: data.total, favorites: favoritesOf(viewerKey()) };
+        });
+        return json(result);
       },
     }),
   );

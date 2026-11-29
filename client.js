@@ -30,6 +30,13 @@ window.__ModuleLoader__.load({
         refresh: '刷新',
         loading: '正在加载…',
         empty: '这里还没有内容。',
+        emptySearch: '没有找到匹配的帖子，换个关键词试试。',
+        searchPlaceholder: '搜索标题或正文',
+        searchGo: '搜索',
+        clear: '清除',
+        prevPage: '上一页',
+        nextPage: '下一页',
+        pageOf: '第 {n} 页',
         back: '返回列表',
         comments: '评论',
         comment: '写下你的评论，支持 Markdown',
@@ -123,6 +130,13 @@ window.__ModuleLoader__.load({
         refresh: 'Refresh',
         loading: 'Loading…',
         empty: 'Nothing here yet.',
+        emptySearch: 'No matching posts. Try another keyword.',
+        searchPlaceholder: 'Search titles and posts',
+        searchGo: 'Search',
+        clear: 'Clear',
+        prevPage: 'Previous',
+        nextPage: 'Next',
+        pageOf: 'Page {n}',
         back: 'Back to list',
         comments: 'Comments',
         comment: 'Write a comment, Markdown supported',
@@ -484,6 +498,14 @@ window.__ModuleLoader__.load({
         ],
         size,
       );
+    const IconSearch = (size) =>
+      svg(
+        [
+          h('circle', { key: 'a', cx: 10.5, cy: 10.5, r: 5.5 }),
+          h('path', { key: 'b', d: 'M15 15l4 4' }),
+        ],
+        size,
+      );
     const IconBack = (size) =>
       svg([h('path', { key: 'a', d: 'M14 6l-6 6 6 6' })], size);
     const IconCode = (size) =>
@@ -637,6 +659,20 @@ window.__ModuleLoader__.load({
   border-radius: 12px; padding: 14px 16px; min-height: 220px; }
 .df-previewTitle { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
 
+.df-searchbar { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.df-searchwrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+  height: 34px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  color: var(--dsw-alias-label-tertiary, #9a9a9a); }
+.df-searchwrap:focus-within { border-color: color-mix(in srgb, currentColor 34%, transparent); }
+.df-search { flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+  font: inherit; font-size: 13px; color: var(--dsw-alias-label-primary, #111); }
+.df-search::-webkit-search-cancel-button { display: none; }
+.df-btnghost { background: transparent; color: var(--dsw-alias-label-secondary, #6b6b6b);
+  border-color: color-mix(in srgb, currentColor 16%, transparent); }
+.df-btnghost:hover:not(:disabled) { color: var(--dsw-alias-label-primary, #111); }
+.df-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 0 4px; }
+.df-pageinfo { font-size: 12px; color: var(--dsw-alias-label-tertiary, #9a9a9a); }
 .df-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px;
   flex-wrap: wrap; margin-top: 6px; padding: 16px 8px 4px;
   border-top: 1px solid var(--dsw-alias-border-l1, rgba(0,0,0,.08)); }
@@ -830,6 +866,12 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [notice, setNotice] = useState('');
       const [showSettings, setShowSettings] = useState(false);
+      const [page, setPage] = useState(1);
+      const [cursors, setCursors] = useState([]);
+      const [hasNext, setHasNext] = useState(false);
+      const [endCursor, setEndCursor] = useState(null);
+      const [query, setQuery] = useState('');
+      const [searching, setSearching] = useState(false);
 
       const loadConfig = useCallback(async () => {
         const result = await api('/api/dsh-forum/config');
@@ -838,9 +880,13 @@ window.__ModuleLoader__.load({
         return result;
       }, []);
 
-      const loadList = useCallback(async (kind = tab) => {
+      const loadList = useCallback(async (kind = tab, opts = {}) => {
         setLoading(true);
         setError('');
+        const targetPage = opts.page ?? 1;
+        const text = String(opts.query ?? query ?? '').trim();
+        const after =
+          opts.after !== undefined ? opts.after : targetPage > 1 ? cursors[targetPage - 2] ?? null : null;
         if (kind === 'fav') {
           const cfg = await api('/api/dsh-forum/config');
           const nums = Array.isArray(cfg?.favorites) ? cfg.favorites : [];
@@ -857,16 +903,68 @@ window.__ModuleLoader__.load({
           setItems(results.filter((r) => r?.ok && r.post).map((r) => r.post));
           return;
         }
-        const result = await api(`/api/dsh-forum/list?kind=${encodeURIComponent(kind)}`);
+        const endpoint = text
+          ? `/api/dsh-forum/search?q=${encodeURIComponent(text)}`
+          : `/api/dsh-forum/list?kind=${encodeURIComponent(kind)}${after ? `&after=${encodeURIComponent(after)}` : `&page=${targetPage}`}`;
+        const result = await api(endpoint);
         setLoading(false);
+        setSearching(Boolean(text));
         if (!result?.ok) {
           setError(messageFor(result?.error?.code ?? 'unknown'));
           setItems([]);
+          setPage(targetPage);
+          setHasNext(false);
+          setEndCursor(null);
           return;
         }
         setItems(result.items || []);
+        setPage(targetPage);
+        setHasNext(Boolean(result?.pageInfo?.hasNextPage ?? result?.hasMore));
+        setEndCursor(result?.pageInfo?.endCursor ?? null);
         if (Array.isArray(result.favorites)) setFavorites(result.favorites);
-      }, [tab]);
+      }, [tab, query, cursors]);
+
+      const switchTab = useCallback(
+        (kind) => {
+          setTab(kind);
+          setQuery('');
+          setSearching(false);
+          setPage(1);
+          setCursors([]);
+          setHasNext(false);
+          setEndCursor(null);
+          loadList(kind, { page: 1, after: null, query: '' });
+        },
+        [loadList],
+      );
+
+      const goNext = useCallback(() => {
+        if (!hasNext) return;
+        const stack = cursors.slice();
+        stack[page - 1] = endCursor;
+        setCursors(stack);
+        loadList(tab, { page: page + 1, after: endCursor });
+      }, [hasNext, cursors, page, endCursor, loadList, tab]);
+
+      const goPrev = useCallback(() => {
+        if (page <= 1) return;
+        const prev = page - 1;
+        loadList(tab, { page: prev, after: prev > 1 ? cursors[prev - 2] ?? null : null });
+      }, [page, cursors, loadList, tab]);
+
+      const runSearch = useCallback(
+        (value) => {
+          const text = String(value ?? '').trim();
+          setQuery(text);
+          setSearching(Boolean(text));
+          setPage(1);
+          setCursors([]);
+          setHasNext(false);
+          setEndCursor(null);
+          loadList(tab, { page: 1, after: null, query: text });
+        },
+        [loadList, tab],
+      );
 
       useEffect(() => {
         renderStyle();
@@ -1025,12 +1123,12 @@ window.__ModuleLoader__.load({
               { className: 'df-bar' },
               h(
                 'button',
-                { className: 'df-tab', type: 'button', 'data-on': tab === 'all' ? '1' : '0', onClick: () => { setTab('all'); loadList('all'); } },
+                { className: 'df-tab', type: 'button', 'data-on': tab === 'all' ? '1' : '0', onClick: () => switchTab('all') },
                 t.latest,
               ),
               h(
                 'button',
-                { className: 'df-tab', type: 'button', 'data-on': tab === 'question' ? '1' : '0', onClick: () => { setTab('question'); loadList('question'); } },
+                { className: 'df-tab', type: 'button', 'data-on': tab === 'question' ? '1' : '0', onClick: () => switchTab('question') },
                 t.questions,
               ),
               h(
@@ -1039,7 +1137,7 @@ window.__ModuleLoader__.load({
                   className: 'df-tab',
                   type: 'button',
                   'data-on': tab === 'fav' ? '1' : '0',
-                  onClick: () => { setTab('fav'); loadList('fav'); },
+                  onClick: () => switchTab('fav'),
                 },
                 t.saved,
               ),
@@ -1082,7 +1180,7 @@ window.__ModuleLoader__.load({
           onSubmit: submitPost,
         });
       } else if (view.name === 'list') {
-        body = h(
+        const listNode = h(
           'div',
           { className: 'df-list' },
           loading && items.length === 0
@@ -1146,9 +1244,92 @@ window.__ModuleLoader__.load({
                 ),
               ),
         );
-        if (!loading && items.length === 0 && !error) {
-          body = h('div', null, body, h('div', { className: 'df-hint' }, tab === 'fav' ? t.emptyFav : t.empty));
-        }
+
+        const searchBar = h(
+          'div',
+          { className: 'df-searchbar' },
+          h(
+            'div',
+            { className: 'df-searchwrap' },
+            IconSearch(15),
+            h('input', {
+              className: 'df-search',
+              type: 'search',
+              value: query,
+              placeholder: t.searchPlaceholder,
+              'data-forum-search': '1',
+              onChange: (event) => {
+                const next = event.target.value;
+                setQuery(next);
+                if (!next.trim()) runSearch('');
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  runSearch(event.currentTarget.value);
+                }
+              },
+            }),
+          ),
+          h(
+            'button',
+            { className: 'df-btn df-btnghost', type: 'button', 'data-search-go': '1', onClick: () => runSearch(query) },
+            t.searchGo,
+          ),
+          query
+            ? h(
+                'button',
+                { className: 'df-btn df-btnghost', type: 'button', 'data-search-clear': '1', onClick: () => runSearch('') },
+                t.clear,
+              )
+            : null,
+        );
+
+        const showPager = !searching && tab !== 'fav';
+        const pager = showPager
+          ? h(
+              'div',
+              { className: 'df-pager' },
+              h(
+                'button',
+                {
+                  className: 'df-btn df-btnghost',
+                  type: 'button',
+                  'data-pager': 'prev',
+                  disabled: page <= 1 || loading,
+                  onClick: goPrev,
+                },
+                t.prevPage,
+              ),
+              h(
+                'span',
+                { className: 'df-pageinfo', 'data-forum-page': '1' },
+                t.pageOf.replace('{n}', String(page)),
+              ),
+              h(
+                'button',
+                {
+                  className: 'df-btn df-btnghost',
+                  type: 'button',
+                  'data-pager': 'next',
+                  disabled: !hasNext || loading,
+                  onClick: goNext,
+                },
+                t.nextPage,
+              ),
+            )
+          : null;
+
+        body = h(
+          'div',
+          null,
+          searchBar,
+          listNode,
+          !loading && items.length === 0 && !error
+            ? h('div', { className: 'df-hint' }, tab === 'fav' ? t.emptyFav : searching ? t.emptySearch : t.empty)
+            : null,
+          pager,
+        );
       } else {
         body = h(
           'div',

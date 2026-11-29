@@ -32,6 +32,8 @@ It reads and writes a **public community**, not your private notes:
 - **Comments and replies**: Markdown-aware, threaded by `parent_id`, two levels of indentation
 - **Likes**: written as GitHub Upvote reactions; counts are readable anonymously, and the state survives reloads
 - **Saved threads**: one bookmark click on any row or post; the **Saved** tab brings them back and lets you un-save (stored on this machine, see Data & privacy)
+- **Paging**: the list ends with Previous / Page N / Next, 30 posts per page; with a token this uses GitHub's Discussions cursor paging, without one it falls back to offset paging. Previous is disabled on page 1, Next when there is nothing more
+- **Search**: keyword search over titles and bodies, reusing the same list rows (upvote, save, open); no matches shows an empty state, clearing the box returns to the normal list. Search uses GitHub's discussion search and needs a token
 - **Read-only without a token**: browsing works with no setup; only write actions prompt you to configure one
 - **Minimal black & white**: follows DSH theme variables, inline SVG line icons only, no image icons or emoji
 
