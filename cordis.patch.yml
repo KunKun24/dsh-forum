@@ -1,0 +1,6 @@
+# Registers dsh-forum as a profile plugin: the host half owns the GitHub calls
+# and the token, the client half renders the sidebar entry and the panel.
+- insert:
+    - id: dsh-forum
+      name: 'dsh-forum'
+      config: {}
