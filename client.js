@@ -896,7 +896,7 @@ window.__ModuleLoader__.load({
         setUpvoted((prev) => ({ ...prev, [number]: result.upvoted }));
         if (post && post.number === number) {
           setPost((prev) =>
-            prev ? { ...prev, upvotes: result.count, viewerHasUpvoted: result.upvoted } : prev,
+            prev ? { ...prev, upvotes: result.count, upvoteCount: result.count, viewerHasUpvoted: result.upvoted } : prev,
           );
         } else {
           setItems((prev) => prev.map((item) => (item.number === number ? { ...item, upvotes: result.count } : item)));
@@ -1158,7 +1158,7 @@ window.__ModuleLoader__.load({
                         onClick: () => (hasToken ? toggleLike(post.number) : setNotice(t.err_auth_required)),
                       },
                       IconUp(15),
-                      `${t.upvote} ${post.upvotes ?? 0}`,
+                      `${t.upvote} ${post.upvoteCount ?? post.upvotes ?? 0}`,
                     ),
                     h(
                       'button',
