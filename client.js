@@ -37,6 +37,10 @@ window.__ModuleLoader__.load({
         prevPage: '上一页',
         nextPage: '下一页',
         pageOf: '第 {n} 页',
+        pageOfTotal: '第 {n} / {m} 页',
+        totalPosts: '共 {t} 条',
+        hasMore: '还有更多',
+        lastPage: '已到末页',
         back: '返回列表',
         comments: '评论',
         comment: '写下你的评论，支持 Markdown',
@@ -137,6 +141,10 @@ window.__ModuleLoader__.load({
         prevPage: 'Previous',
         nextPage: 'Next',
         pageOf: 'Page {n}',
+        pageOfTotal: 'Page {n} of {m}',
+        totalPosts: '{t} posts',
+        hasMore: 'More available',
+        lastPage: 'End of list',
         back: 'Back to list',
         comments: 'Comments',
         comment: 'Write a comment, Markdown supported',
@@ -672,7 +680,8 @@ window.__ModuleLoader__.load({
   border-color: color-mix(in srgb, currentColor 16%, transparent); }
 .df-btnghost:hover:not(:disabled) { color: var(--dsw-alias-label-primary, #111); }
 .df-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 0 4px; }
-.df-pageinfo { font-size: 12px; color: var(--dsw-alias-label-tertiary, #9a9a9a); }
+.df-pageinfo { font-size: 12px; color: var(--dsw-alias-label-secondary, #6b6b6b); }
+.df-pagehint { font-size: 12px; color: var(--dsw-alias-label-tertiary, #9a9a9a); }
 .df-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px;
   flex-wrap: wrap; margin-top: 6px; padding: 16px 8px 4px;
   border-top: 1px solid var(--dsw-alias-border-l1, rgba(0,0,0,.08)); }
@@ -870,6 +879,8 @@ window.__ModuleLoader__.load({
       const [cursors, setCursors] = useState([]);
       const [hasNext, setHasNext] = useState(false);
       const [endCursor, setEndCursor] = useState(null);
+      const [total, setTotal] = useState(null);
+      const [pageSize, setPageSize] = useState(30);
       const [query, setQuery] = useState('');
       const [searching, setSearching] = useState(false);
 
@@ -915,12 +926,15 @@ window.__ModuleLoader__.load({
           setPage(targetPage);
           setHasNext(false);
           setEndCursor(null);
+          setTotal(null);
           return;
         }
         setItems(result.items || []);
         setPage(targetPage);
         setHasNext(Boolean(result?.pageInfo?.hasNextPage ?? result?.hasMore));
         setEndCursor(result?.pageInfo?.endCursor ?? null);
+        setTotal(Number.isFinite(result?.total) ? result.total : null);
+        if (Number.isFinite(result?.pageSize) && result.pageSize > 0) setPageSize(result.pageSize);
         if (Array.isArray(result.favorites)) setFavorites(result.favorites);
       }, [tab, query, cursors]);
 
@@ -933,6 +947,7 @@ window.__ModuleLoader__.load({
           setCursors([]);
           setHasNext(false);
           setEndCursor(null);
+          setTotal(null);
           loadList(kind, { page: 1, after: null, query: '' });
         },
         [loadList],
@@ -961,6 +976,7 @@ window.__ModuleLoader__.load({
           setCursors([]);
           setHasNext(false);
           setEndCursor(null);
+          setTotal(null);
           loadList(tab, { page: 1, after: null, query: text });
         },
         [loadList, tab],
@@ -1285,7 +1301,7 @@ window.__ModuleLoader__.load({
             : null,
         );
 
-        const showPager = !searching && tab !== 'fav';
+        const showPager = !searching && (tab === 'all' || tab === 'question');
         const pager = showPager
           ? h(
               'div',
@@ -1304,7 +1320,20 @@ window.__ModuleLoader__.load({
               h(
                 'span',
                 { className: 'df-pageinfo', 'data-forum-page': '1' },
-                t.pageOf.replace('{n}', String(page)),
+                Number.isFinite(total) && total > 0
+                  ? t.pageOfTotal
+                      .replace('{n}', String(page))
+                      .replace('{m}', String(Math.max(1, Math.ceil(total / (pageSize || 30)))))
+                  : t.pageOf.replace('{n}', String(page)),
+              ),
+              h(
+                'span',
+                { className: 'df-pagehint', 'data-forum-pagehint': '1' },
+                Number.isFinite(total) && total > 0
+                  ? t.totalPosts.replace('{t}', String(total))
+                  : hasNext
+                    ? t.hasMore
+                    : t.lastPage,
               ),
               h(
                 'button',

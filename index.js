@@ -338,6 +338,7 @@ async function listByCursor({ after = null, first = LIST_PAGE_SIZE } = {}) {
     `query ($owner: String!, $name: String!, $first: Int!, $after: String) {
       repository(owner: $owner, name: $name) {
         discussions(first: $first, after: $after, orderBy: { field: UPDATED_AT, direction: DESC }) {
+          totalCount
           pageInfo { hasNextPage endCursor }
           nodes { ${DISCUSSION_FIELDS} }
         }
@@ -355,6 +356,7 @@ async function listByCursor({ after = null, first = LIST_PAGE_SIZE } = {}) {
       hasNextPage: Boolean(connection.pageInfo?.hasNextPage),
       endCursor: connection.pageInfo?.endCursor ?? null,
     },
+    total: Number.isFinite(connection.totalCount) ? connection.totalCount : null,
     mode: 'cursor',
   };
 }
@@ -629,6 +631,8 @@ export function apply(ctx) {
             items,
             page,
             pageInfo,
+            total: kind === 'all' && Number.isFinite(data.total) ? data.total : null,
+            pageSize: first,
             mode: data.mode ?? 'offset',
             favorites: favoritesOf(viewerKey()),
           };
