@@ -322,12 +322,16 @@ async function fetchPost(number) {
   for (const comment of comments) {
     if (comment.parentId && !seen.has(comment.parentId)) comment.parentId = null;
   }
+  const node = settings.token ? await discussionNode(number) : null;
+  const shaped = shapeDiscussion(discussion.data);
   return {
     post: {
-      ...shapeDiscussion(discussion.data),
+      ...shaped,
       body: discussion.data.body ?? '',
       nodeId: discussion.data.node_id,
       commentsList: comments,
+      viewerHasUpvoted: node && !node.error ? node.viewerHasUpvoted : null,
+      upvoteCount: node && !node.error ? node.reactionCount : shaped.upvotes,
     },
   };
 }
@@ -637,8 +641,8 @@ export function apply(ctx) {
         if (target.error) return json({ ok: false, error: target.error.code }, 400);
         const on = typeof body.on === 'boolean' ? body.on : !target.viewerHasUpvoted;
         const mutation = on
-          ? 'mutation($subjectId:ID!){addReaction(input:{subjectId:$subjectId,content:UPVOTE}){reaction{content}}}'
-          : 'mutation($subjectId:ID!){removeReaction(input:{subjectId:$subjectId,content:UPVOTE}){reaction{content}}}';
+          ? 'mutation($subjectId:ID!){addReaction(input:{subjectId:$subjectId,content:THUMBS_UP}){reaction{content}}}'
+          : 'mutation($subjectId:ID!){removeReaction(input:{subjectId:$subjectId,content:THUMBS_UP}){reaction{content}}}';
         const result = await graphql(settings.token, mutation, { subjectId: target.id });
         const errors = result.data?.errors;
         if (Array.isArray(errors) && errors.length) {

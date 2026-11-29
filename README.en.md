@@ -30,8 +30,8 @@ It reads and writes a **public community**, not your private notes:
 - **Preview toggle in the editor**: write on the left, hit Preview to see the rendered result; toolbar inserts bold, code, quote, list and link
 - **Two ways to add images**: paste an image URL, or use Upload image to commit a local file to your own asset repo and insert `![image](url)`
 - **Comments and replies**: Markdown-aware, threaded by `parent_id`, two levels of indentation
-- **Likes**: written as GitHub Upvote reactions; counts are readable anonymously
-- **Saved threads**: one bookmark click, stored on this machine (see Data & privacy)
+- **Likes**: written as GitHub Upvote reactions; counts are readable anonymously, and the state survives reloads
+- **Saved threads**: one bookmark click on any row or post; the **Saved** tab brings them back and lets you un-save (stored on this machine, see Data & privacy)
 - **Read-only without a token**: browsing works with no setup; only write actions prompt you to configure one
 - **Minimal black & white**: follows DSH theme variables, inline SVG line icons only, no image icons or emoji
 

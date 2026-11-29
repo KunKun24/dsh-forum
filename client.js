@@ -94,6 +94,8 @@ window.__ModuleLoader__.load({
         err_upstream: 'GitHub 暂时不可用，稍后重试。',
         err_network: '连不上 GitHub，检查网络或代理后重试。',
         err_unknown: '操作失败了，稍后重试。',
+        saved: '收藏',
+        emptyFav: '还没有收藏。在列表或单帖里点书签图标，就会收到这里。',
         favNote: '收藏只保存在这台机器上（~/.dsh/dsh-forum/favorites.json），换设备看不到，其他人也看不到。',
         updated: '更新于',
         minutesAgo: '分钟前',
@@ -182,6 +184,8 @@ window.__ModuleLoader__.load({
         err_upstream: 'GitHub is unavailable right now.',
         err_network: 'Cannot reach GitHub. Check your network or proxy.',
         err_unknown: 'That did not work. Try again.',
+        saved: 'Saved',
+        emptyFav: 'Nothing saved yet. Tap the bookmark on any post to keep it here.',
         favNote: 'Saves live on this machine only (~/.dsh/dsh-forum/favorites.json). Not synced, not visible to others.',
         updated: 'updated',
         minutesAgo: 'min ago',
@@ -796,6 +800,22 @@ window.__ModuleLoader__.load({
       const loadList = useCallback(async (kind = tab) => {
         setLoading(true);
         setError('');
+        if (kind === 'fav') {
+          const cfg = await api('/api/dsh-forum/config');
+          const nums = Array.isArray(cfg?.favorites) ? cfg.favorites : [];
+          setFavorites(nums);
+          if (!nums.length) {
+            setLoading(false);
+            setItems([]);
+            return;
+          }
+          const results = await Promise.all(
+            nums.slice(0, 30).map((n) => api(`/api/dsh-forum/post?number=${encodeURIComponent(n)}`)),
+          );
+          setLoading(false);
+          setItems(results.filter((r) => r?.ok && r.post).map((r) => r.post));
+          return;
+        }
         const result = await api(`/api/dsh-forum/list?kind=${encodeURIComponent(kind)}`);
         setLoading(false);
         if (!result?.ok) {
@@ -875,7 +895,9 @@ window.__ModuleLoader__.load({
         }
         setUpvoted((prev) => ({ ...prev, [number]: result.upvoted }));
         if (post && post.number === number) {
-          setPost((prev) => (prev ? { ...prev, upvotes: result.count } : prev));
+          setPost((prev) =>
+            prev ? { ...prev, upvotes: result.count, viewerHasUpvoted: result.upvoted } : prev,
+          );
         } else {
           setItems((prev) => prev.map((item) => (item.number === number ? { ...item, upvotes: result.count } : item)));
         }
@@ -888,6 +910,7 @@ window.__ModuleLoader__.load({
           return;
         }
         setFavorites(result.favorites || []);
+        if (tab === 'fav') await loadList('fav');
       };
 
       const hasToken = Boolean(config?.hasToken);
@@ -970,6 +993,16 @@ window.__ModuleLoader__.load({
                 t.questions,
               ),
               h(
+                'button',
+                {
+                  className: 'df-tab',
+                  type: 'button',
+                  'data-on': tab === 'fav' ? '1' : '0',
+                  onClick: () => { setTab('fav'); loadList('fav'); },
+                },
+                t.saved,
+              ),
+              h(
                 'div',
                 { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 } },
                 h(
@@ -1038,7 +1071,7 @@ window.__ModuleLoader__.load({
                       {
                         className: 'df-iconbtn',
                         type: 'button',
-                        'data-on': upvoted[item.number] || favSet.has(item.number) ? '1' : '0',
+                        'data-on': upvoted[item.number] ? '1' : '0',
                         title: t.upvote,
                         onClick: (event) => {
                           event.stopPropagation();
@@ -1073,7 +1106,7 @@ window.__ModuleLoader__.load({
               ),
         );
         if (!loading && items.length === 0 && !error) {
-          body = h('div', null, body, h('div', { className: 'df-hint' }, t.empty));
+          body = h('div', null, body, h('div', { className: 'df-hint' }, tab === 'fav' ? t.emptyFav : t.empty));
         }
       } else {
         body = h(
@@ -1120,7 +1153,8 @@ window.__ModuleLoader__.load({
                       {
                         className: 'df-btn',
                         type: 'button',
-                        'data-on': post.__upvoted ? '1' : '0',
+                        'data-on':
+                          (post.viewerHasUpvoted ?? upvoted[post.number]) ? '1' : '0',
                         onClick: () => (hasToken ? toggleLike(post.number) : setNotice(t.err_auth_required)),
                       },
                       IconUp(15),
