@@ -11,6 +11,10 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useState, useEffect, useRef, useCallback } = React;
 
+    // Sponsor logo, inlined so the panel never depends on a third-party host.
+    const FOOT_COLOR = { color: 'var(--dsw-alias-label-secondary, #6b6b6b)' };
+    const SPONSOR_LOGO =
+      'data:image/png;base64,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';
     const NS = 'dsh-forum';
     const STYLE_ID = 'dsh-forum-style';
 
@@ -95,6 +99,9 @@ window.__ModuleLoader__.load({
         err_network: '连不上 GitHub，检查网络或代理后重试。',
         err_unknown: '操作失败了，稍后重试。',
         saved: '收藏',
+        repoLink: 'dsh-forum 仓库',
+        sponsor: '赞助',
+        sponsorName: '拓维网络信息安全',
         emptyFav: '还没有收藏。在列表或单帖里点书签图标，就会收到这里。',
         favNote: '收藏只保存在这台机器上（~/.dsh/dsh-forum/favorites.json），换设备看不到，其他人也看不到。',
         updated: '更新于',
@@ -185,6 +192,9 @@ window.__ModuleLoader__.load({
         err_network: 'Cannot reach GitHub. Check your network or proxy.',
         err_unknown: 'That did not work. Try again.',
         saved: 'Saved',
+        repoLink: 'dsh-forum repo',
+        sponsor: 'Sponsored by',
+        sponsorName: 'Tuowei Network Security',
         emptyFav: 'Nothing saved yet. Tap the bookmark on any post to keep it here.',
         favNote: 'Saves live on this machine only (~/.dsh/dsh-forum/favorites.json). Not synced, not visible to others.',
         updated: 'updated',
@@ -476,6 +486,24 @@ window.__ModuleLoader__.load({
       );
     const IconBack = (size) =>
       svg([h('path', { key: 'a', d: 'M14 6l-6 6 6 6' })], size);
+    const IconCode = (size) =>
+      svg(
+        [
+          h('path', { key: 'a', d: 'M9 7l-5 5 5 5' }),
+          h('path', { key: 'b', d: 'M15 7l5 5-5 5' }),
+        ],
+        size,
+      );
+    const IconHeart = (size) =>
+      svg(
+        [
+          h('path', {
+            key: 'a',
+            d: 'M12 20s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 4.65-7 9-7 9Z',
+          }),
+        ],
+        size,
+      );
     const IconExternal = (size) =>
       svg(
         [
@@ -609,8 +637,21 @@ window.__ModuleLoader__.load({
   border-radius: 12px; padding: 14px 16px; min-height: 220px; }
 .df-previewTitle { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
 
+.df-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex-wrap: wrap; margin-top: 6px; padding: 16px 8px 4px;
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(0,0,0,.08)); }
+.df-footlink { display: inline-flex; align-items: center; gap: 6px;
+  color: var(--dsw-alias-label-secondary, #6b6b6b); font-size: 12px; line-height: 20px; text-decoration: none; }
+.df-footlink:hover { color: var(--dsw-alias-label-primary, #111); }
+.df-footsponsor { gap: 8px; }
+.df-footlabel { color: var(--dsw-alias-label-tertiary, #9a9a9a); }
+.df-sponsorLogo { height: 16px; width: auto; display: block; opacity: .8; }
+.df-footname { color: var(--dsw-alias-label-secondary, #6b6b6b); }
+
+
 @media (max-width: 560px) {
   .df-wrap { padding: 18px 16px calc(72px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+  .df-footer { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 2px 4px; }
   .df-headwrap { gap: 10px; }
   .df-row { padding: 16px 2px; gap: 10px; }
   .df-rowtitle { font-size: 15px; }
@@ -1219,6 +1260,46 @@ window.__ModuleLoader__.load({
         );
       }
 
+      const footer = h(
+        'div',
+        { className: 'df-footer' },
+        h(
+          'a',
+          {
+            className: 'df-footlink',
+            style: FOOT_COLOR,
+            href: 'https://github.com/KunKun24/dsh-forum',
+            target: '_blank',
+            rel: 'noreferrer noopener',
+            'data-forum-gh': '1',
+            title: 'github.com/KunKun24/dsh-forum',
+          },
+          IconCode(15),
+          h('span', null, t.repoLink),
+          IconExternal(13),
+        ),
+        h(
+          'a',
+          {
+            className: 'df-footlink df-footsponsor',
+            style: FOOT_COLOR,
+            href: 'https://jiyan.和泉纱雾.cn',
+            target: '_blank',
+            rel: 'noreferrer noopener',
+            'data-forum-sponsor': '1',
+            title: 'jiyan.和泉纱雾.cn',
+          },
+          IconHeart(15),
+          h('span', { className: 'df-footlabel' }, t.sponsor),
+          h('img', {
+            className: 'df-sponsorLogo',
+            src: SPONSOR_LOGO,
+            alt: t.sponsorName,
+          }),
+          h('span', { className: 'df-footname' }, t.sponsorName),
+        ),
+      );
+
       return h(
         'div',
         { 'data-forum-root': '1' },
@@ -1229,6 +1310,7 @@ window.__ModuleLoader__.load({
           error ? h('div', { className: 'df-err' }, error) : null,
           notice ? h('div', { className: 'df-hint' }, notice) : null,
           body,
+          footer,
         ),
       );
     }
