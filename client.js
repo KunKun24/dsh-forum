@@ -1092,7 +1092,42 @@ window.__ModuleLoader__.load({
 
       const composing = Boolean(composer && composer.kind !== 'comment');
 
-      const header = h(
+      function UpdateBadge() {
+    const [latest, setLatest] = React.useState('');
+    React.useEffect(() => {
+      const key = 'dsh-update:KunKun24/dsh-forum';
+      const cmp = (a, b) => {
+        const pa = String(a || '').replace(/^v/, '').split('.').map((x) => Number(x) || 0);
+        const pb = String(b || '').replace(/^v/, '').split('.').map((x) => Number(x) || 0);
+        for (let i = 0; i < 3; i += 1) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+        return 0;
+      };
+      try {
+        const cached = JSON.parse(window.localStorage.getItem(key) || 'null');
+        if (cached && Date.now() - cached.at < 6 * 3600 * 1000) {
+          if (cmp(cached.latest, '0.2.1') > 0) setLatest(cached.latest);
+          return;
+        }
+      } catch (e) {}
+      fetch('https://api.github.com/repos/KunKun24/dsh-forum/releases/latest', { headers: { accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const tag = String((d && d.tag_name) || '').replace(/^v/, '');
+          if (!tag) return;
+          try { window.localStorage.setItem(key, JSON.stringify({ at: Date.now(), latest: tag })); } catch (e) {}
+          if (cmp(tag, '0.2.1') > 0) setLatest(tag);
+        }).catch(() => {});
+    }, []);
+    if (!latest) return null;
+    return h('a', {
+      href: 'https://github.com/KunKun24/dsh-forum/releases/latest',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      style: { fontSize: 11, padding: '1px 7px', borderRadius: 999, textDecoration: 'none', color: '#1a7f37', background: 'rgba(46,160,67,.12)', border: '1px solid rgba(46,160,67,.3)' },
+    }, 'v' + latest + ' 可用');
+  }
+
+  const header = h(
         'div',
         { className: 'df-headwrap' },
         h(
@@ -1100,6 +1135,7 @@ window.__ModuleLoader__.load({
           { className: 'df-head' },
           h('h1', { className: 'df-h1' }, t.title),
           h('span', { className: 'df-spacer' }),
+          h(UpdateBadge, null),
           hasToken
             ? h('span', { className: 'df-chip', title: t.loginAs }, viewerLogin ? `@${viewerLogin}` : t.session)
             : h('span', { className: 'df-chip' }, t.noToken),
@@ -1399,6 +1435,7 @@ window.__ModuleLoader__.load({
             { className: 'df-bar', style: { marginBottom: 12 } },
             h('button', { className: 'df-btn', type: 'button', onClick: backToList }, IconBack(15), t.back),
             h('span', { className: 'df-spacer' }),
+          h(UpdateBadge, null),
             post
               ? h(
                   'a',
