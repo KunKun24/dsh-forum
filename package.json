@@ -1,6 +1,6 @@
 {
   "name": "dsh-forum",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH 插件：侧栏「社区」，直接读写 deepseek-ai/deepseek-harness 的 Discussions | Community panel for the official DSH Discussions",
   "icon": "icon.png",
   "type": "module",

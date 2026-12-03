@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-0.1.0-blue)
+![version](https://img.shields.io/badge/version-0.2.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.2-5B54C8)
 ![AIGC](https://img.shields.io/badge/AIGC-assisted-8A63D2)
@@ -33,6 +33,7 @@ It reads and writes a **public community**, not your private notes:
 - **Likes**: written as GitHub Upvote reactions; counts are readable anonymously, and the state survives reloads
 - **Saved threads**: one bookmark click on any row or post; the **Saved** tab brings them back and lets you un-save (stored on this machine, see Data & privacy)
 - **Paging**: the list ends with Previous / Page N of M · T posts, 30 posts per page; with a token this uses GitHub's Discussions cursor paging (`pageInfo` + `totalCount`), without one it falls back to offset paging (no total, so it shows Page N plus More available / End of list). Previous is disabled on page 1, Next when `hasNextPage` is false
+- **Unread counter**: posts updated since the last "mark read" are summed up as "N new" and clear with one click
 - **Search**: keyword search over titles and bodies, reusing the same list rows (upvote, save, open); no matches shows an empty state, clearing the box returns to the normal list. Search uses GitHub's discussion search and needs a token
 - **Read-only without a token**: browsing works with no setup; only write actions prompt you to configure one
 - **Minimal black & white**: follows DSH theme variables, inline SVG line icons only, no image icons or emoji

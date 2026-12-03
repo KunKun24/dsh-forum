@@ -863,6 +863,7 @@ window.__ModuleLoader__.load({
       const t = copy();
       const [config, setConfig] = useState(null);
       const [tab, setTab] = useState('all');
+      const [seenAt, setSeenAt] = useState(() => Number(window.localStorage.getItem('dsh-forum:seen') || 0));
       const [items, setItems] = useState([]);
       const [loading, setLoading] = useState(true);
       const [error, setError] = useState('');
@@ -937,6 +938,23 @@ window.__ModuleLoader__.load({
         if (Number.isFinite(result?.pageSize) && result.pageSize > 0) setPageSize(result.pageSize);
         if (Array.isArray(result.favorites)) setFavorites(result.favorites);
       }, [tab, query, cursors]);
+
+      /** 未读：列表里更新时间晚于上次「标记已读」时间的帖子数。 */
+      const unseen = (() => {
+        if (!seenAt) return 0;
+        let n = 0;
+        for (const item of items) {
+          const at = Date.parse(item.updatedAt || item.createdAt || '') || 0;
+          if (at > seenAt) n += 1;
+        }
+        return n;
+      })();
+
+      const markSeen = useCallback(() => {
+        const now = Date.now();
+        try { window.localStorage.setItem('dsh-forum:seen', String(now)); } catch (e) { /* ignore */ }
+        setSeenAt(now);
+      }, []);
 
       const switchTab = useCallback(
         (kind) => {
@@ -1157,6 +1175,19 @@ window.__ModuleLoader__.load({
                 },
                 t.saved,
               ),
+              unseen > 0
+                ? h(
+                    'button',
+                    {
+                      className: 'df-tab',
+                      type: 'button',
+                      title: '标记已读',
+                      style: { color: '#1a7f37' },
+                      onClick: markSeen,
+                    },
+                    unseen + ' 条新动态',
+                  )
+                : null,
               h(
                 'div',
                 { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 } },
