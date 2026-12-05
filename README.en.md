@@ -6,6 +6,7 @@
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.2-5B54C8)
 ![AIGC](https://img.shields.io/badge/AIGC-assisted-8A63D2)
+[![downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/KunKun24/dsh-plugin-stats/main/badges/dsh-forum.json)](https://github.com/KunKun24/dsh-plugin-stats)
 
 Browse the official community right from the DSH sidebar: read, post, ask, comment, reply, like, and save — all inside the panel.
 

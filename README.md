@@ -6,6 +6,7 @@
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.2-5B54C8)
 ![AIGC](https://img.shields.io/badge/AIGC-assisted-8A63D2)
+[![downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/KunKun24/dsh-plugin-stats/main/badges/dsh-forum.json)](https://github.com/KunKun24/dsh-plugin-stats)
 
 在 DSH 侧栏里直接逛官方社区：读帖、发帖、提问、评论、回复、点赞、收藏，都在面板里完成。
 
