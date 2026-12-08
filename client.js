@@ -87,6 +87,10 @@ window.__ModuleLoader__.load({
         upload: '上传图片',
         uploading: '上传中…',
         uploaded: '图片已上传并插入正文。',
+        draftRestored: '已恢复上次没发完的草稿。',
+        draftSaved: '草稿已自动保存到本机。',
+        draftCleared: '草稿已清空。',
+        pasteUploading: '正在上传粘贴的图片…',
         uploadHint: '上传到资产仓库后插入正文',
         uploadTarget: '本地图片会公开提交到仓库：',
         uploadUnset: '还没设置资产仓库：到设置里填一个你有写权限的公开仓库，才能上传本地图片（也可以直接贴图片链接）。',
@@ -191,6 +195,10 @@ window.__ModuleLoader__.load({
         upload: 'Upload image',
         uploading: 'Uploading…',
         uploaded: 'Image uploaded and inserted.',
+        draftRestored: 'Restored your unsent draft.',
+        draftSaved: 'Draft saved on this device.',
+        draftCleared: 'Draft cleared.',
+        pasteUploading: 'Uploading the pasted image...',
         uploadHint: 'Upload to the assets repo, then insert',
         uploadTarget: 'Local images are committed publicly to: ',
         uploadUnset: 'No assets repo yet: set a public repo you can write to in Settings to upload local images (you can still paste image URLs).',
@@ -1617,6 +1625,30 @@ window.__ModuleLoader__.load({
       const areaRef = useRef(null);
       const fileRef = useRef(null);
 
+      const draftKey = `dsh-forum-draft:${kind}`;
+      useEffect(() => {
+        let raw = null;
+        try { raw = localStorage.getItem(draftKey); } catch { raw = null; }
+        if (!raw) return;
+        try {
+          const saved = JSON.parse(raw);
+          const restoredTitle = typeof saved?.title === 'string' ? saved.title : '';
+          const restoredText = typeof saved?.text === 'string' ? saved.text : '';
+          if (restoredTitle) setTitle(restoredTitle);
+          if (restoredText) setText(restoredText);
+          if (restoredTitle || restoredText) setNote(t.draftRestored);
+        } catch { /* 坏草稿直接忽略 */ }
+      }, [draftKey]);
+      useEffect(() => {
+        const timer = setTimeout(() => {
+          try {
+            if (!title.trim() && !text.trim()) localStorage.removeItem(draftKey);
+            else localStorage.setItem(draftKey, JSON.stringify({ title, text, at: Date.now() }));
+          } catch { /* 存不了就算了 */ }
+        }, 400);
+        return () => clearTimeout(timer);
+      }, [draftKey, title, text]);
+
       const surround = (before, after, placeholder) => {
         const el = areaRef.current;
         if (!el) return;
@@ -1645,6 +1677,14 @@ window.__ModuleLoader__.load({
       const insertImage = (url) => {
         if (!url) return;
         insertBlock(`![图片](${url})`);
+      };
+
+      const onPaste = async (event) => {
+        const file = Array.from(event.clipboardData?.files ?? []).find((item) => /^image\//.test(item.type));
+        if (!file) return;
+        event.preventDefault();
+        setNote(t.pasteUploading);
+        await pickFile(file);
       };
 
       const pickFile = async (file) => {
@@ -1769,6 +1809,7 @@ window.__ModuleLoader__.load({
                 placeholder: t.writeBody,
                 value: text,
                 onChange: (event) => setText(event.target.value),
+                onPaste,
               }),
             ),
         note ? h('div', { className: 'df-hint' }, note) : null,
@@ -1788,6 +1829,7 @@ window.__ModuleLoader__.load({
                 if (done) {
                   setTitle('');
                   setText('');
+                  try { localStorage.removeItem(draftKey); } catch { /* 忽略 */ }
                 }
               },
             },

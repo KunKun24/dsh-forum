@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-0.2.1-blue)
+![version](https://img.shields.io/badge/version-0.3.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.2-5B54C8)
 ![AIGC](https://img.shields.io/badge/AIGC-assisted-8A63D2)
@@ -29,7 +29,8 @@ DSH 的社区讨论在 GitHub 的 [`deepseek-ai/deepseek-harness` Discussions](h
 - **发帖、提问是独立编辑页**，不再是列表上方的一小条
 - **Markdown 真渲染**：标题、粗体、斜体、删除线、行内代码、代码块、引用、有序/无序列表、链接、图片；帖子正文与评论一视同仁
 - **编辑器带预览切换**：左边写、点「预览」立刻看到渲染结果；工具栏一键插入粗体、代码、引用、列表、链接
-- **插图两条路**：贴一个图片地址；或点「上传图片」把本地图提交到你的资产仓库，自动插入 `![图片](url)`
+- **插图三条路**：贴一个图片地址；**正文框里直接 Ctrl+V 粘贴剪贴板图片**（自动上传并插入）；或点「上传图片」把本地图提交到你的资产仓库，自动插入 `![图片](url)`
+- **草稿自动保存**：停手 0.4 秒就把标题和正文写进本机，刷新、切面板都能接着写；发布成功后自动清空
 - **评论与回复**：支持 Markdown，回复按 `parent_id` 组树，最多两层缩进
 - **点赞**：写成 GitHub 的 Upvote reaction，作者与匿名访客都能看到计数，刷新/重开面板后状态与计数保持
 - **收藏**：列表行或单帖点书签即收，顶部「收藏」标签页能翻回来、再点一次取消；存在本机（见下方「数据与隐私」）

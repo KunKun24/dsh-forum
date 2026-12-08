@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-0.2.1-blue)
+![version](https://img.shields.io/badge/version-0.3.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.2-5B54C8)
 ![AIGC](https://img.shields.io/badge/AIGC-assisted-8A63D2)
@@ -29,7 +29,8 @@ It reads and writes a **public community**, not your private notes:
 - **Posting and asking are full pages**, not a strip above the list
 - **Real Markdown**: headings, bold, italic, strikethrough, inline code, fenced code, quotes, ordered/unordered lists, links and images — for both posts and comments
 - **Preview toggle in the editor**: write on the left, hit Preview to see the rendered result; toolbar inserts bold, code, quote, list and link
-- **Two ways to add images**: paste an image URL, or use Upload image to commit a local file to your own asset repo and insert `![image](url)`
+- **Three ways to add images**: paste an image URL, press Ctrl+V in the body to upload a clipboard image, or use Upload image to commit a local file to your own asset repo and insert `![image](url)`
+- **Drafts autosave**: 0.4 s after you stop typing, title and body are stored on this device; reload or reopen the panel and keep writing. Cleared automatically after a successful publish
 - **Comments and replies**: Markdown-aware, threaded by `parent_id`, two levels of indentation
 - **Likes**: written as GitHub Upvote reactions; counts are readable anonymously, and the state survives reloads
 - **Saved threads**: one bookmark click on any row or post; the **Saved** tab brings them back and lets you un-save (stored on this machine, see Data & privacy)
